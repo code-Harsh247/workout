@@ -3,6 +3,8 @@ package com.harsh.workout
 import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -24,6 +26,7 @@ import com.harsh.workout.ui.PickerMode
 import com.harsh.workout.ui.picker
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -192,6 +195,33 @@ class ScreensTest {
         rule.waitForIdle()
         assertNull(store.data.weightOn(day))
         assertEquals(7, store.data.bodyWeights.size)
+    }
+
+    @Test fun signingInAndOutFromSettings() {
+        val store = Demo.store()
+        val server = FakeServer()
+        store.account = account(store, FakeSignIn("sam@example.com"), FakeCloud(server), FakeMemory())
+        show(store)
+        go { navigate(Routes.SETTINGS) }
+        shot("Settings-SignedOut")
+        rule.onNodeWithText("Sign in with Google").performClick()
+        rule.onNodeWithText("sam@example.com").assertExists()
+        rule.onNodeWithText("Synced").assertExists()
+        shot("Settings-SignedIn")
+
+        rule.onNodeWithText("Delete account").performScrollTo().performClick()
+        shot("SheetDeleteAccount")
+        rule.onNodeWithText("Cancel").performClick()
+        rule.waitForIdle()
+
+        rule.onNodeWithText("Sign out").performScrollTo().performClick()
+        shot("SheetSignOut")
+        // The row behind the sheet has the same words; the button is the later one.
+        rule.onAllNodesWithText("Sign out").onLast().performClick()
+        rule.waitForIdle()
+        assertTrue(store.data.finished.isEmpty())
+        assertTrue(server.documents("sam").isNotEmpty())
+        rule.onNodeWithText("Sign in with Google").assertExists()
     }
 
     @Test fun emptyStates() {

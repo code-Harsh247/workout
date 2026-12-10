@@ -1,0 +1,28 @@
+rules_version = '2';
+
+// Publish this in the Firebase console (Firestore Database > Rules). Anything not allowed here is refused.
+// Each person can reach only their own data, and only invited people can add to it.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedInAs(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function invited() {
+      return request.auth.token.email_verified
+        && exists(/databases/$(database)/documents/invites/$(request.auth.token.email.lower()));
+    }
+
+    // Invitations are added by hand in the console. The app can only check for its own.
+    match /invites/{email} {
+      allow get: if request.auth != null && request.auth.token.email.lower() == email;
+    }
+
+    match /users/{uid}/{collection}/{document} {
+      // Someone whose invitation is withdrawn can still take back or delete what is theirs.
+      allow read, delete: if signedInAs(uid);
+      allow create, update: if signedInAs(uid) && invited();
+    }
+  }
+}

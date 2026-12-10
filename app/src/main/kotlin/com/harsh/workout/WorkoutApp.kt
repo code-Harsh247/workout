@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import com.harsh.workout.cloud.firebaseAccount
 import com.harsh.workout.data.AppDatabase
 import com.harsh.workout.data.Persistence
 import kotlinx.coroutines.CoroutineScope
@@ -28,6 +29,7 @@ class WorkoutApp : Application() {
                 persistence to persistence.load()
             }
             val created = AppStore(loaded)
+            created.account = firebaseAccount(this@WorkoutApp, created, scope)?.also { it.start() }
             store = created
             var saved = loaded
             snapshotFlow { created.data }.collect { next ->

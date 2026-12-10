@@ -5,6 +5,10 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.harsh.workout.core.Accent
 import com.harsh.workout.core.AppData
+import com.harsh.workout.core.Kind
+import com.harsh.workout.core.addExercise
+import com.harsh.workout.core.emptyPhone
+import com.harsh.workout.core.withGlobalIds
 import com.harsh.workout.core.WeightUnit
 import com.harsh.workout.core.deleteRoutine
 import com.harsh.workout.core.deleteWorkout
@@ -64,5 +68,15 @@ class PersistenceTest {
             .removeWeight(LocalDate.of(2026, 12, 7)).logWeight(LocalDate.of(2026, 12, 8), 78.0)
         persistence.save(data, changed)
         assertEquals(changed.comparable(), persistence.load().comparable())
+    }
+
+    @Test fun clearingThePhoneLeavesNothingOfTheLastPersonOnDisk() {
+        val empty = persistence.load()
+        val data = Demo.data().addExercise("Zercher Squat", "Barbell", "Legs", Kind.WEIGHTED).first.withGlobalIds()
+        persistence.save(empty, data)
+        assertEquals(data.comparable(), persistence.load().comparable())
+
+        persistence.save(data, emptyPhone())
+        assertEquals(emptyPhone(), persistence.load())
     }
 }

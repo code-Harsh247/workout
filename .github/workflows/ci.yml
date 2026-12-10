@@ -31,17 +31,33 @@ jobs:
       # The APK must be signed with the same key every time, or it can't update an installed copy.
       - name: Set up the signing key
         env:
-          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
         run: |
-          echo "ANDROID_USER_HOME=$HOME/.android" >> "$GITHUB_ENV"
-          if [ -n "$SIGNING_KEYSTORE_BASE64" ]; then
-            mkdir -p "$HOME/.android"
-            echo "$SIGNING_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ] && [ -n "$RELEASE_KEYSTORE_PASSWORD" ]; then
+            mkdir -p "$RUNNER_TEMP/signing"
+            printf '%s' "$RELEASE_KEYSTORE_BASE64" | tr -d '\r\n' | base64 --decode > "$RUNNER_TEMP/signing/release.jks"
+            printf '%s' "$RELEASE_KEYSTORE_PASSWORD" | tr -d '\r\n' > "$RUNNER_TEMP/signing/password.txt"
+            echo "WORKOUT_SIGNING_DIR=$RUNNER_TEMP/signing" >> "$GITHUB_ENV"
           elif [[ "$GITHUB_REF" == refs/tags/* ]]; then
-            echo "::error::Add the SIGNING_KEYSTORE_BASE64 secret before releasing (see README)."
+            echo "::error::Add the signing key secrets before releasing (see README)."
             exit 1
           else
-            echo "::warning::No SIGNING_KEYSTORE_BASE64 secret, so this APK is signed with a throwaway key."
+            echo "::warning::No signing key secrets, so this APK is signed with a throwaway key."
+          fi
+
+      # Not in the repository. Without it the app builds with no accounts or sync.
+      - name: Add the Firebase settings
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          elif [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            echo "::error::Add the GOOGLE_SERVICES_JSON secret before releasing (see README)."
+            exit 1
+          else
+            echo "::warning::No GOOGLE_SERVICES_JSON secret, so this build has no accounts or sync."
           fi
 
       - name: Test

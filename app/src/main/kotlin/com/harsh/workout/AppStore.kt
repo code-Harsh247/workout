@@ -4,6 +4,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.harsh.workout.cloud.Account
 import com.harsh.workout.core.AppData
 import com.harsh.workout.core.Records
 import com.harsh.workout.core.Routine
@@ -27,6 +28,9 @@ class AppStore(
 
     /** The routine open in the editor, until it is saved or cancelled. */
     var routineDraft by mutableStateOf<Routine?>(null)
+
+    /** Accounts and sync; null in a build without a Firebase project. */
+    var account by mutableStateOf<Account?>(null)
 
     /** Whether the "Log body weight" sheet is open. */
     var weighing by mutableStateOf(false)

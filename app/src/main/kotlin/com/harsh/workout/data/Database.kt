@@ -89,6 +89,7 @@ interface AppDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) fun putSettings(rows: List<SettingRow>)
     @Insert(onConflict = OnConflictStrategy.REPLACE) fun putBodyWeights(rows: List<BodyWeightRow>)
 
+    @Query("DELETE FROM exercises WHERE id = :id") fun deleteExercise(id: Long)
     @Query("DELETE FROM routines WHERE id = :id") fun deleteRoutine(id: Long)
     @Query("DELETE FROM routine_items WHERE routineId = :id") fun deleteRoutineItems(id: Long)
     @Query("DELETE FROM workouts WHERE id = :id") fun deleteWorkout(id: Long)

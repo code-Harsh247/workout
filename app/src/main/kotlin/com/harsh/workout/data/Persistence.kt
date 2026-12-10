@@ -53,6 +53,9 @@ class Persistence(private val database: AppDatabase) {
 
     fun save(old: AppData, new: AppData) = database.runInTransaction {
         if (old.exercises !== new.exercises) {
+            // Exercises go when an account signs out, or when they are renumbered for syncing.
+            val kept = new.exercisesById
+            old.exercises.filter { it.id !in kept }.forEach { dao.deleteExercise(it.id) }
             dao.putExercises(new.exercises.filter { old.exercisesById[it.id] != it }.map { it.toRow() })
         }
         if (old.routines !== new.routines) {

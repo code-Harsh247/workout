@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.harsh.workout.AppStore
+import com.harsh.workout.cloud.AccountState
 import com.harsh.workout.core.Accent
 import com.harsh.workout.core.ImportException
 import com.harsh.workout.core.WeightUnit
@@ -49,7 +50,7 @@ import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.util.Locale
 
-private enum class SettingsSheet { NONE, NAME, STEP, SCHEDULE, WEEK_START, ACCENT }
+private enum class SettingsSheet { NONE, NAME, STEP, SCHEDULE, WEEK_START, ACCENT, SIGN_OUT, DELETE_ACCOUNT }
 
 private fun DayOfWeek.fullName() = getDisplayName(TextStyle.FULL, Locale.ENGLISH)
 
@@ -146,6 +147,15 @@ fun SettingsScreen(store: AppStore, nav: NavHostController) {
                 Glyph(Glyphs.CHEVRON, 16.dp, Palette.muted)
             }
 
+            val account = store.account
+            if (account != null) {
+                AccountGroup(
+                    account,
+                    onSignOut = { sheet = SettingsSheet.SIGN_OUT },
+                    onDelete = { sheet = SettingsSheet.DELETE_ACCOUNT },
+                )
+            }
+
             Group("Training") {
                 Row(
                     Modifier.fillMaxWidth().height(52.dp).padding(start = 16.dp, end = 8.dp),
@@ -195,6 +205,31 @@ fun SettingsScreen(store: AppStore, nav: NavHostController) {
                 "Version $version", 12, Modifier.fillMaxWidth().padding(top = 20.dp),
                 color = Palette.muted, line = 16, align = TextAlign.Center,
             )
+        }
+
+        val cloud = store.account
+        val unsent = (cloud?.state as? AccountState.SignedIn)?.confirmSignOut == true
+        fun stay() {
+            close()
+            cloud?.staySignedIn()
+        }
+        Sheet(sheet == SettingsSheet.SIGN_OUT || unsent, ::stay) {
+            SignOutSheet(unsent, onCancel = ::stay) {
+                close()
+                cloud?.signOut(evenIfUnsent = unsent)
+            }
+        }
+
+        Sheet(sheet == SettingsSheet.DELETE_ACCOUNT, ::close) {
+            ConfirmDelete(
+                "Delete account?",
+                "Your account and every workout, routine and weigh-in in it are removed, here and in the cloud. " +
+                    "This can’t be undone. Google will ask you to confirm.",
+                onCancel = ::close,
+            ) {
+                close()
+                cloud?.delete(context)
+            }
         }
 
         Sheet(sheet == SettingsSheet.NAME, ::close) {
@@ -313,14 +348,14 @@ fun SettingsScreen(store: AppStore, nav: NavHostController) {
 }
 
 @Composable
-private fun Group(title: String, content: @Composable () -> Unit) =
+internal fun Group(title: String, content: @Composable () -> Unit) =
     Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Eyebrow(title)
         Column(Modifier.fillMaxWidth().card(18.dp)) { content() }
     }
 
 @Composable
-private fun SettingRow(
+internal fun SettingRow(
     title: String,
     value: String,
     swatch: Color? = null,

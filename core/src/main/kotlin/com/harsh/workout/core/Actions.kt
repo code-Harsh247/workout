@@ -10,9 +10,9 @@ fun <T> List<T>.moved(from: Int, to: Int): List<T> {
 private fun <T> List<T>.replaced(index: Int, change: (T) -> T): List<T> =
     if (index !in indices) this else toMutableList().also { it[index] = change(it[index]) }
 
-fun AppData.nextExerciseId(): Long = (exercises.maxOfOrNull { it.id } ?: 0) + 1
-fun AppData.nextRoutineId(): Long = (routines.maxOfOrNull { it.id } ?: 0) + 1
-fun AppData.nextWorkoutId(): Long = (workouts.maxOfOrNull { it.id } ?: 0) + 1
+fun AppData.nextExerciseId(): Long = newId(exercises.maxOfOrNull { it.id } ?: 0)
+fun AppData.nextRoutineId(): Long = newId(routines.maxOfOrNull { it.id } ?: 0)
+fun AppData.nextWorkoutId(): Long = newId(workouts.maxOfOrNull { it.id } ?: 0)
 
 fun AppData.changeWorkout(id: Long, change: (Workout) -> Workout): AppData =
     copy(workouts = workouts.map { if (it.id == id) change(it) else it })

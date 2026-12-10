@@ -4,6 +4,16 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// The Firebase project's settings are kept out of the repository (see README). Without the file the
+// app still builds and works, just without accounts and sync.
+if (file("google-services.json").exists()) {
+    apply(plugin = libs.plugins.google.services.get().pluginId)
+}
+
+// The release key and its password are kept outside the repository (see new-signing-key.ps1).
+val signingDir = File(System.getenv("WORKOUT_SIGNING_DIR") ?: "${System.getProperty("user.home")}/workout-signing")
+val releaseKey = signingDir.resolve("release.jks")
+
 android {
     namespace = "com.harsh.workout"
     compileSdk {
@@ -15,8 +25,19 @@ android {
         applicationId = "com.harsh.workout"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
+    }
+
+    signingConfigs {
+        if (releaseKey.exists()) {
+            create("release") {
+                storeFile = releaseKey
+                storePassword = signingDir.resolve("password.txt").readText().trim()
+                keyAlias = "workout"
+                keyPassword = storePassword
+            }
+        }
     }
 
     buildTypes {
@@ -24,8 +45,8 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            // Personal sideloaded app: signed with this PC's debug key so it installs directly.
-            signingConfig = signingConfigs.getByName("debug")
+            // Without a release key (a fresh clone, a pull request) the debug key keeps the build installable.
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 
@@ -68,6 +89,13 @@ dependencies {
     implementation(libs.navigation.compose)
     implementation(libs.room.runtime)
     ksp(libs.room.compiler)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
+    implementation(libs.credentials)
+    implementation(libs.credentials.play)
+    implementation(libs.googleid)
+    implementation(libs.coroutines.play)
 
     testImplementation(bom)
     testImplementation(libs.junit)
