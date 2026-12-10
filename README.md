@@ -49,3 +49,8 @@ Without the secret, pushes still build (signed with a throwaway key) and tag rel
 - Export covers finished workouts, not routines or settings.
 - Import reads this app's CSV, and Strong and Hevy exports.
 - Hold a routine on "Start a workout" to edit it. Hold a set number to remove that set.
+
+## License
+
+MIT, see [LICENSE](LICENSE). The bundled fonts in `app/src/main/res/font` (Inter and Space Grotesk) are
+not covered by it: they are under the SIL Open Font License 1.1.
