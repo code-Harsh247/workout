@@ -28,6 +28,9 @@ class AppStore(
     /** The routine open in the editor, until it is saved or cancelled. */
     var routineDraft by mutableStateOf<Routine?>(null)
 
+    /** Whether the "Log body weight" sheet is open. */
+    var weighing by mutableStateOf(false)
+
     fun update(change: (AppData) -> AppData) {
         data = change(data)
     }

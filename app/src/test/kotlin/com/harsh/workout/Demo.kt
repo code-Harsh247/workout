@@ -1,6 +1,7 @@
 package com.harsh.workout
 
 import com.harsh.workout.core.AppData
+import com.harsh.workout.core.BodyWeight
 import com.harsh.workout.core.Entry
 import com.harsh.workout.core.Routine
 import com.harsh.workout.core.RoutineItem
@@ -9,6 +10,7 @@ import com.harsh.workout.core.Settings
 import com.harsh.workout.core.Workout
 import com.harsh.workout.core.exerciseLibrary
 import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -41,6 +43,8 @@ object Demo {
             item("Leg Curl", 3, 10, 12), item("Standing Calf Raise", 3, 12, 15),
         )),
     )
+
+    private fun weighIn(month: Int, day: Int, kg: Double) = BodyWeight(LocalDate.of(2026, month, day), kg)
 
     private var next = 1L
 
@@ -92,8 +96,12 @@ object Demo {
         settings = Settings(
             name = "Harsh",
             schedule = mapOf(
-                DayOfWeek.MONDAY to 2L, DayOfWeek.TUESDAY to 1L, DayOfWeek.THURSDAY to 3L, DayOfWeek.FRIDAY to 2L,
+                DayOfWeek.MONDAY to 2L, DayOfWeek.TUESDAY to 1L, DayOfWeek.FRIDAY to 2L, DayOfWeek.SATURDAY to 3L,
             ),
+        ),
+        bodyWeights = listOf(
+            weighIn(10, 17, 79.8), weighIn(10, 24, 79.5), weighIn(10, 31, 79.9), weighIn(11, 7, 79.2),
+            weighIn(11, 14, 79.0), weighIn(11, 21, 78.8), weighIn(12, 5, 78.9), weighIn(12, 8, 78.4),
         ),
     )
 

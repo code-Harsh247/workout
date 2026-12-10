@@ -8,6 +8,8 @@ import com.harsh.workout.core.AppData
 import com.harsh.workout.core.WeightUnit
 import com.harsh.workout.core.deleteRoutine
 import com.harsh.workout.core.deleteWorkout
+import com.harsh.workout.core.logWeight
+import com.harsh.workout.core.removeWeight
 import com.harsh.workout.core.setEntryNote
 import com.harsh.workout.core.setWorkoutNote
 import com.harsh.workout.core.startWorkout
@@ -20,6 +22,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.DayOfWeek
+import java.time.LocalDate
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = Application::class)
@@ -53,10 +56,12 @@ class PersistenceTest {
                 unit = WeightUnit.LB, weightStep = 5.0, weekStart = DayOfWeek.SUNDAY, accent = Accent.SKY,
             ),
         )
+        data = data.logWeight(LocalDate.of(2026, 12, 7), 78.9).logWeight(LocalDate.of(2026, 12, 8), 78.4)
         persistence.save(empty, data)
         assertEquals(data.comparable(), persistence.load().comparable())
 
         val changed = data.deleteRoutine(1).deleteWorkout(2).setWorkoutNote(1, "")
+            .removeWeight(LocalDate.of(2026, 12, 7)).logWeight(LocalDate.of(2026, 12, 8), 78.0)
         persistence.save(data, changed)
         assertEquals(changed.comparable(), persistence.load().comparable())
     }

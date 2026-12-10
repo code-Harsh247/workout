@@ -1,6 +1,7 @@
 # Workout
 
-Personal gym tracker for Android (Kotlin, Jetpack Compose, Room). The design and product rules are in `design/`.
+Personal gym tracker for Android (Kotlin, Jetpack Compose, Room). The design and product rules are in
+`design/`; the Today screen's calendar and body weight card are in `design/today-calendar-weight/`.
 
 ## Build and install
 
@@ -46,8 +47,11 @@ Without the secret, pushes still build (signed with a throwaway key) and tag rel
 - Week streak counts consecutive weeks with at least one workout; an empty current week doesn't break it.
 - The first time you do an exercise is not counted as a new PR.
 - Weights are stored in kg and converted for display.
-- Export covers finished workouts, not routines or settings.
-- Import reads this app's CSV, and Strong and Hevy exports.
+- Export covers finished workouts and, as a second file, body weight. Not routines or settings.
+- Import reads this app's two CSV files, and Strong and Hevy exports. Days and workouts already
+  here are left as they are.
+- The calendar's week starts on the day chosen in Settings.
+- To fix or remove an earlier weigh-in, open the weight sheet and tap the date.
 - Hold a routine on "Start a workout" to edit it. Hold a set number to remove that set.
 
 ## License

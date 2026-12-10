@@ -1,6 +1,9 @@
 package com.harsh.workout.core
 
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -40,6 +43,15 @@ fun exportCsv(data: AppData, zone: ZoneId): String = buildString {
     }
 }
 
+/** One row per weigh-in. Importing this file brings them back. */
+fun exportWeightCsv(data: AppData): String = buildString {
+    appendLine("date,weight_kg")
+    for (weight in data.bodyWeights) {
+        val kg = BigDecimal.valueOf(weight.kg).setScale(4, RoundingMode.HALF_UP).stripTrailingZeros()
+        appendLine("${weight.date},${kg.toPlainString()}")
+    }
+}
+
 /** RFC 4180 style parsing: quoted fields may hold delimiters, quotes and newlines. */
 fun parseCsv(text: String, delimiter: Char = ','): List<List<String>> {
     val rows = ArrayList<List<String>>()
@@ -69,7 +81,8 @@ fun parseCsv(text: String, delimiter: Char = ','): List<List<String>> {
     return rows
 }
 
-data class ImportResult(val data: AppData, val added: Int, val skipped: Int)
+/** [weighIns] says whether [added] and [skipped] count weigh-ins instead of workouts. */
+data class ImportResult(val data: AppData, val added: Int, val skipped: Int, val weighIns: Boolean = false)
 
 class ImportException(message: String) : Exception(message)
 
@@ -117,8 +130,25 @@ private fun parseDuration(value: String): Long? {
     }
 }
 
+/** Days that already have a weigh-in keep it. */
+private fun importWeights(data: AppData, rows: List<Pair<LocalDate, Double>>): ImportResult {
+    if (rows.isEmpty()) throw ImportException("No weigh-ins could be read from the file.")
+    var result = data
+    var added = 0
+    var skipped = 0
+    for ((date, kg) in rows) {
+        if (result.weightOn(date) != null) {
+            skipped++
+        } else {
+            result = result.logWeight(date, kg)
+            added++
+        }
+    }
+    return ImportResult(result, added, skipped, weighIns = true)
+}
+
 /**
- * Reads this app's own export, and the CSV exports of Strong and Hevy. Workouts that are already
+ * Reads this app's own exports, and the CSV exports of Strong and Hevy. Workouts that are already
  * here (same start minute and name) are skipped.
  */
 fun importCsv(data: AppData, text: String, zone: ZoneId): ImportResult {
@@ -135,6 +165,14 @@ fun importCsv(data: AppData, text: String, zone: ZoneId): ImportResult {
     fun List<String>.number(name: String): Double? = get(name)?.replace(',', '.')?.toDoubleOrNull()
 
     fun List<String>.positive(name: String): Int? = number(name)?.toInt()?.takeIf { it > 0 }
+
+    if ("date" in index && "weight_kg" in index && "exercise name" !in index) {
+        return importWeights(data, table.drop(1).mapNotNull { r ->
+            val date = r.get("date")?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+            val kg = r.number("weight_kg")?.takeIf { it > 0 }
+            if (date == null || kg == null) null else date to kg
+        })
+    }
 
     val read: (List<String>) -> ImportRow? = when {
         "workout_start" in index && "exercise" in index -> { r ->

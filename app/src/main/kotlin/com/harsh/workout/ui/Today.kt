@@ -24,7 +24,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -32,8 +31,6 @@ import androidx.navigation.NavHostController
 import com.harsh.workout.AppStore
 import com.harsh.workout.core.Routine
 import com.harsh.workout.core.Workout
-import com.harsh.workout.core.countInLastDays
-import com.harsh.workout.core.dayText
 import com.harsh.workout.core.dayTextPlain
 import com.harsh.workout.core.doneSets
 import com.harsh.workout.core.durationMinutes
@@ -44,9 +41,6 @@ import com.harsh.workout.core.plural
 import com.harsh.workout.core.startWorkout
 import com.harsh.workout.core.thousands
 import com.harsh.workout.core.totalSets
-import com.harsh.workout.core.volumeKg
-import com.harsh.workout.core.weekStartOf
-import com.harsh.workout.core.weekStreak
 import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
@@ -73,11 +67,10 @@ fun volumeText(store: AppStore, volumeKg: Double): String {
 fun TodayScreen(store: AppStore, nav: NavHostController) {
     val data = store.data
     val today = store.today()
-    val dates = data.finished.map { store.date(it.startedAt) }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -96,45 +89,6 @@ fun TodayScreen(store: AppStore, nav: NavHostController) {
             }
         }
 
-        val start = weekStartOf(today, data.settings.weekStart)
-        val trained = dates.toSet()
-        Row(Modifier.fillMaxWidth()) {
-            for (offset in 0L..6L) {
-                val day = start.plusDays(offset)
-                val isToday = day == today
-                val done = day in trained
-                val accent = LocalAccent.current
-                Column(
-                    Modifier.weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Label(
-                        day.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.ENGLISH), 12,
-                        color = if (isToday) Palette.text else Palette.muted,
-                        weight = if (isToday) SemiBold else Regular, line = 16,
-                    )
-                    Box(
-                        Modifier.size(36.dp).box(
-                            if (done) accent else Color.Transparent, 18.dp,
-                            if (isToday && !done) accent else null, 1.5.dp,
-                        ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Label(
-                            day.dayOfMonth.toString(), 13,
-                            color = when {
-                                done -> Palette.background
-                                isToday -> Palette.text
-                                else -> Palette.muted
-                            },
-                            weight = if (done || isToday) SemiBold else Regular,
-                        )
-                    }
-                }
-            }
-        }
-
         val active = data.active
         val scheduled = data.routine(data.settings.schedule[today.dayOfWeek])
         when {
@@ -144,60 +98,9 @@ fun TodayScreen(store: AppStore, nav: NavHostController) {
             else -> FirstRunCard(store, nav)
         }
 
-        if (data.finished.isEmpty()) {
-            Label(
-                "Your streak and recent workouts will appear here.", 13,
-                Modifier.fillMaxWidth().padding(top = 4.dp), color = Palette.muted, line = 18, align = TextAlign.Center,
-            )
-        } else {
-            val streak = weekStreak(dates, today, data.settings.weekStart)
-            val recentCount = countInLastDays(dates, today, 7)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StatTile(
-                    "Week streak", "$streak", Modifier.weight(1f),
-                    unit = if (streak == 1) "week" else "weeks", large = true,
-                )
-                StatTile(
-                    "Last 7 days", "$recentCount", Modifier.weight(1f),
-                    unit = if (recentCount == 1) "workout" else "workouts", large = true,
-                )
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(Modifier.height(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SectionTitle("Recent", Modifier.weight(1f))
-                    Box(
-                        Modifier.width(56.dp).requiredHeight(44.dp)
-                            .tap(RoundedCornerShape(8.dp)) { nav.tab(Routes.HISTORY) },
-                        contentAlignment = Alignment.CenterEnd,
-                    ) { Label("See all", 13, color = Palette.text3) }
-                }
-                Column {
-                    val recent = data.finished.asReversed().take(2)
-                    recent.forEachIndexed { i, workout -> RecentRow(store, nav, workout, last = i == recent.lastIndex) }
-                }
-            }
-        }
+        WorkoutCalendar(store, nav)
+        BodyWeightCard(store)
     }
-}
-
-@Composable
-private fun RecentRow(store: AppStore, nav: NavHostController, workout: Workout, last: Boolean) = Row(
-    Modifier.fillMaxWidth().height(64.dp).bottomLine(!last).tap { nav.navigate(Routes.detail(workout.id)) },
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(14.dp),
-) {
-    Box(Modifier.size(44.dp).card(14.dp), contentAlignment = Alignment.Center) {
-        Glyph(Glyphs.DUMBBELL, color = Palette.text2, stroke = 1.8f)
-    }
-    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Label(workout.name, 15, weight = Medium, line = 20, maxLines = 1)
-        Label(
-            "${store.date(workout.startedAt).dayText()} · ${workout.durationMinutes()} min", 13,
-            color = Palette.muted, line = 18,
-        )
-    }
-    Label(volumeText(store, workout.volumeKg()), 13, color = Palette.text3, font = Grotesk, weight = Medium)
 }
 
 @Composable

@@ -10,6 +10,8 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Entity(tableName = "exercises")
 data class ExerciseRow(
@@ -60,6 +62,13 @@ data class SetRow(
 @Entity(tableName = "settings")
 data class SettingRow(@PrimaryKey val key: String, val value: String)
 
+@Entity(tableName = "body_weights")
+data class BodyWeightRow(
+    /** Days since 1970-01-01, so there is one row per day. */
+    @PrimaryKey val day: Long,
+    val kg: Double,
+)
+
 @Dao
 interface AppDao {
     @Query("SELECT * FROM exercises ORDER BY id") fun exercises(): List<ExerciseRow>
@@ -69,6 +78,7 @@ interface AppDao {
     @Query("SELECT * FROM entries ORDER BY workoutId, position") fun entries(): List<EntryRow>
     @Query("SELECT * FROM sets ORDER BY workoutId, entryPosition, position") fun sets(): List<SetRow>
     @Query("SELECT * FROM settings") fun settings(): List<SettingRow>
+    @Query("SELECT * FROM body_weights ORDER BY day") fun bodyWeights(): List<BodyWeightRow>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE) fun putExercises(rows: List<ExerciseRow>)
     @Insert(onConflict = OnConflictStrategy.REPLACE) fun putRoutine(row: RoutineRow)
@@ -77,20 +87,32 @@ interface AppDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) fun putEntries(rows: List<EntryRow>)
     @Insert(onConflict = OnConflictStrategy.REPLACE) fun putSets(rows: List<SetRow>)
     @Insert(onConflict = OnConflictStrategy.REPLACE) fun putSettings(rows: List<SettingRow>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) fun putBodyWeights(rows: List<BodyWeightRow>)
 
     @Query("DELETE FROM routines WHERE id = :id") fun deleteRoutine(id: Long)
     @Query("DELETE FROM routine_items WHERE routineId = :id") fun deleteRoutineItems(id: Long)
     @Query("DELETE FROM workouts WHERE id = :id") fun deleteWorkout(id: Long)
     @Query("DELETE FROM entries WHERE workoutId = :id") fun deleteEntries(id: Long)
     @Query("DELETE FROM sets WHERE workoutId = :id") fun deleteSets(id: Long)
+    @Query("DELETE FROM body_weights WHERE day = :day") fun deleteBodyWeight(day: Long)
+}
+
+/** Version 2 added body weight. Nothing already stored changes. */
+private val addBodyWeights = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `body_weights` " +
+                "(`day` INTEGER NOT NULL, `kg` REAL NOT NULL, PRIMARY KEY(`day`))",
+        )
+    }
 }
 
 @Database(
     entities = [
         ExerciseRow::class, RoutineRow::class, RoutineItemRow::class, WorkoutRow::class,
-        EntryRow::class, SetRow::class, SettingRow::class,
+        EntryRow::class, SetRow::class, SettingRow::class, BodyWeightRow::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -98,6 +120,8 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
         fun open(context: Context): AppDatabase =
-            Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "workout.db").build()
+            Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "workout.db")
+                .addMigrations(addBodyWeights)
+                .build()
     }
 }

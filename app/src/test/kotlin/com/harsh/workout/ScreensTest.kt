@@ -16,6 +16,7 @@ import com.harsh.workout.core.finishWorkout
 import com.harsh.workout.core.startWorkout
 import com.harsh.workout.core.toggleDone
 import com.harsh.workout.core.updateSet
+import com.harsh.workout.core.weightOn
 import com.harsh.workout.ui.AppRoot
 import com.harsh.workout.ui.Routes
 import com.harsh.workout.ui.editRoutine
@@ -28,6 +29,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.LocalDate
 
 /** Renders each screen to build/screens so it can be compared with the mockup. */
 @RunWith(RobolectricTestRunner::class)
@@ -146,6 +148,50 @@ class ScreensTest {
         rule.waitForIdle()
         assertNull(store.data.workout(id))
         assertEquals(Routes.HISTORY, nav.currentDestination?.route)
+    }
+
+    @Test fun calendarOpensWorkoutsAndChangesMonth() {
+        val store = Demo.store()
+        show(store)
+        rule.onNodeWithText("2027").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Next month").performScrollTo().performClick()
+        rule.onNodeWithText("January ").assertExists()
+        rule.onNodeWithText("2027").assertExists()
+        rule.onNodeWithContentDescription("Previous month").performClick()
+        rule.onNodeWithContentDescription("2 December, workout done").performClick()
+        rule.waitForIdle()
+        assertEquals(Routes.DETAIL, nav.currentDestination?.route)
+        rule.onNodeWithText("Push day").assertExists()
+    }
+
+    @Test fun loggingTodaysWeight() {
+        val store = Demo.store()
+        show(store)
+        rule.onNodeWithContentDescription("Log weight").performScrollTo().performClick()
+        shot("SheetLogWeight")
+        rule.onNodeWithText("Last logged 78.9 kg · Sat 5 Dec").assertExists()
+        rule.onNodeWithContentDescription("Increase by 0.1 kg").performClick()
+        rule.onNodeWithText("Save weight").performClick()
+        rule.waitForIdle()
+        assertEquals(78.5, store.data.weightOn(LocalDate.of(2026, 12, 8))!!.kg, 0.0001)
+        assertEquals(8, store.data.bodyWeights.size)
+        rule.onNodeWithText("78.5").assertExists()
+        rule.onNodeWithText("−1.3 kg · last 8 weeks").assertExists()
+    }
+
+    @Test fun correctingAnEarlierWeighIn() {
+        val store = Demo.store()
+        val day = LocalDate.of(2026, 12, 5)
+        show(store)
+        rule.onNodeWithContentDescription("Log weight").performScrollTo().performClick()
+        rule.onNodeWithContentDescription("Change date").performClick()
+        shot("SheetLogWeight-PickDay")
+        rule.onNodeWithContentDescription("5 December, logged").performClick()
+        rule.onNodeWithText("Sat 5 Dec").assertExists()
+        rule.onNodeWithText("Remove this weigh-in").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertNull(store.data.weightOn(day))
+        assertEquals(7, store.data.bodyWeights.size)
     }
 
     @Test fun emptyStates() {

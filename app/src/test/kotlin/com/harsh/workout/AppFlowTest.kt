@@ -8,9 +8,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
-import com.harsh.workout.core.Workout
+import com.harsh.workout.core.AppData
 import com.harsh.workout.data.AppDatabase
 import com.harsh.workout.data.Persistence
 import org.junit.Assert.assertEquals
@@ -60,18 +61,28 @@ class AppFlowTest {
         rule.onNodeWithText("was 60 × 5").assertExists()
         tap("Done")
 
+        // The first weigh-in is typed, as there is nothing to step from.
+        field("Log weight").performScrollTo().performClick()
+        field("Body weight in kg").performTextInput("78,4")
+        tap("Save weight")
+        rule.onNodeWithText("78.4").assertExists()
+
         val app = ApplicationProvider.getApplicationContext<WorkoutApp>()
         val expected = app.store!!.data
         assertEquals(2, expected.finished.size)
+        assertEquals(78.4, expected.bodyWeights.single().kg, 0.0)
 
         // Saving happens in the background, and Room refuses reads on the main thread.
         val database = AppDatabase.open(app)
-        fun load(): List<Workout> {
-            var loaded = emptyList<Workout>()
-            thread { loaded = Persistence(database).load().workouts }.join()
+        fun load(): AppData {
+            var loaded = AppData()
+            thread { loaded = Persistence(database).load() }.join()
             return loaded
         }
-        rule.waitUntil(10_000) { load() == expected.workouts }
+        rule.waitUntil(10_000) {
+            val saved = load()
+            saved.workouts == expected.workouts && saved.bodyWeights == expected.bodyWeights
+        }
         database.close()
     }
 }

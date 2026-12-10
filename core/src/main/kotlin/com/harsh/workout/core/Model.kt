@@ -69,6 +69,8 @@ data class AppData(
     val routines: List<Routine> = emptyList(),
     val workouts: List<Workout> = emptyList(),
     val settings: Settings = Settings(),
+    /** Oldest first, one per day. */
+    val bodyWeights: List<BodyWeight> = emptyList(),
 ) {
     val exercisesById: Map<Long, Exercise> by lazy { exercises.associateBy { it.id } }
 

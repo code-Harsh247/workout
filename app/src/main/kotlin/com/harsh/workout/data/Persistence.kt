@@ -2,6 +2,7 @@ package com.harsh.workout.data
 
 import com.harsh.workout.core.Accent
 import com.harsh.workout.core.AppData
+import com.harsh.workout.core.BodyWeight
 import com.harsh.workout.core.Entry
 import com.harsh.workout.core.Exercise
 import com.harsh.workout.core.Kind
@@ -13,6 +14,7 @@ import com.harsh.workout.core.WeightUnit
 import com.harsh.workout.core.Workout
 import com.harsh.workout.core.exerciseLibrary
 import java.time.DayOfWeek
+import java.time.LocalDate
 
 /** Loads everything at start-up, then writes only what changed. Call off the main thread. */
 class Persistence(private val database: AppDatabase) {
@@ -45,6 +47,7 @@ class Persistence(private val database: AppDatabase) {
                 )
             },
             settings = readSettings(dao.settings().associate { it.key to it.value }),
+            bodyWeights = dao.bodyWeights().map { BodyWeight(LocalDate.ofEpochDay(it.day), it.kg) },
         )
     }
 
@@ -74,6 +77,14 @@ class Persistence(private val database: AppDatabase) {
             new.workouts.filter { before[it.id] != it }.forEach(::writeWorkout)
         }
         if (old.settings != new.settings) dao.putSettings(writeSettings(new.settings))
+        if (old.bodyWeights !== new.bodyWeights) {
+            val before = old.bodyWeights.associateBy { it.date }
+            val after = new.bodyWeights.mapTo(HashSet()) { it.date }
+            before.keys.filter { it !in after }.forEach { dao.deleteBodyWeight(it.toEpochDay()) }
+            dao.putBodyWeights(new.bodyWeights.filter { before[it.date] != it }.map {
+                BodyWeightRow(it.date.toEpochDay(), it.kg)
+            })
+        }
     }
 
     private fun removeWorkout(id: Long) {

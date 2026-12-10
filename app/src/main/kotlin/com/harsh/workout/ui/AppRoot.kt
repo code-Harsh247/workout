@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -86,39 +87,42 @@ fun AppRoot(store: AppStore, nav: NavHostController = rememberNavController()) {
     CompositionLocalProvider(LocalAccent provides Color(store.data.settings.accent.argb)) {
         val entry by nav.currentBackStackEntryAsState()
         val tab = tabbed[entry?.destination?.route]
-        Column(Modifier.fillMaxSize().background(Palette.background).statusBarsPadding()) {
-            NavHost(
-                navController = nav,
-                startDestination = Routes.TODAY,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                enterTransition = { fadeIn(tween(150)) },
-                exitTransition = { fadeOut(tween(100)) },
-                popEnterTransition = { fadeIn(tween(150)) },
-                popExitTransition = { fadeOut(tween(100)) },
-                sizeTransform = null,
-            ) {
-                composable(Routes.TODAY) { TodayScreen(store, nav) }
-                composable(Routes.HISTORY) { HistoryScreen(store, nav) }
-                composable(Routes.PROGRESS) { ProgressScreen(store, nav) }
-                composable(Routes.DETAIL) { WorkoutDetailScreen(store, nav, it.id()) }
-                composable(Routes.EXERCISE) { ExerciseHistoryScreen(store, nav, it.id()) }
-                composable(Routes.START) { StartWorkoutScreen(store, nav) }
-                composable(Routes.WORKOUT) { WorkoutScreen(store, nav, it.id()) }
-                composable(Routes.SUMMARY) { SummaryScreen(store, nav, it.id()) }
-                composable(Routes.PICKER) {
-                    PickerScreen(
-                        store, nav,
-                        mode = PickerMode.valueOf(it.arguments?.getString("mode") ?: PickerMode.WORKOUT.name),
-                        targetId = it.id(),
-                        entryIndex = it.arguments?.getString("entry")?.toIntOrNull() ?: 0,
-                    )
+        Box(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().background(Palette.background).statusBarsPadding()) {
+                NavHost(
+                    navController = nav,
+                    startDestination = Routes.TODAY,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    enterTransition = { fadeIn(tween(150)) },
+                    exitTransition = { fadeOut(tween(100)) },
+                    popEnterTransition = { fadeIn(tween(150)) },
+                    popExitTransition = { fadeOut(tween(100)) },
+                    sizeTransform = null,
+                ) {
+                    composable(Routes.TODAY) { TodayScreen(store, nav) }
+                    composable(Routes.HISTORY) { HistoryScreen(store, nav) }
+                    composable(Routes.PROGRESS) { ProgressScreen(store, nav) }
+                    composable(Routes.DETAIL) { WorkoutDetailScreen(store, nav, it.id()) }
+                    composable(Routes.EXERCISE) { ExerciseHistoryScreen(store, nav, it.id()) }
+                    composable(Routes.START) { StartWorkoutScreen(store, nav) }
+                    composable(Routes.WORKOUT) { WorkoutScreen(store, nav, it.id()) }
+                    composable(Routes.SUMMARY) { SummaryScreen(store, nav, it.id()) }
+                    composable(Routes.PICKER) {
+                        PickerScreen(
+                            store, nav,
+                            mode = PickerMode.valueOf(it.arguments?.getString("mode") ?: PickerMode.WORKOUT.name),
+                            targetId = it.id(),
+                            entryIndex = it.arguments?.getString("entry")?.toIntOrNull() ?: 0,
+                        )
+                    }
+                    composable(Routes.ROUTINE) { RoutineScreen(store, nav) }
+                    composable(Routes.SETTINGS) { SettingsScreen(store, nav) }
                 }
-                composable(Routes.ROUTINE) { RoutineScreen(store, nav) }
-                composable(Routes.SETTINGS) { SettingsScreen(store, nav) }
+                if (tab != null) {
+                    TabBar(tab) { nav.tab(listOf(Routes.TODAY, Routes.HISTORY, Routes.PROGRESS)[it]) }
+                }
             }
-            if (tab != null) {
-                TabBar(tab) { nav.tab(listOf(Routes.TODAY, Routes.HISTORY, Routes.PROGRESS)[it]) }
-            }
+            LogWeightSheet(store)
         }
     }
 }

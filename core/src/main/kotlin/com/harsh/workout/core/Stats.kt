@@ -46,9 +46,6 @@ fun weekStreak(workoutDates: Collection<LocalDate>, today: LocalDate, weekStart:
     return count
 }
 
-fun countInLastDays(workoutDates: Collection<LocalDate>, today: LocalDate, days: Long): Int =
-    workoutDates.count { it > today.minusDays(days) && it <= today }
-
 /** Average of the last three sessions of the routine, or a guess from its set count. */
 fun estimatedMinutes(routine: Routine, finished: List<Workout>): Int {
     val recent = finished.filter { it.routineId == routine.id }.takeLast(3)

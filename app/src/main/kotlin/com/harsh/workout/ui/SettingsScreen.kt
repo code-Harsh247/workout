@@ -37,6 +37,7 @@ import com.harsh.workout.core.Accent
 import com.harsh.workout.core.ImportException
 import com.harsh.workout.core.WeightUnit
 import com.harsh.workout.core.exportCsv
+import com.harsh.workout.core.exportWeightCsv
 import com.harsh.workout.core.importCsv
 import com.harsh.workout.core.num
 import com.harsh.workout.core.plural
@@ -80,6 +81,19 @@ fun SettingsScreen(store: AppStore, nav: NavHostController) {
             toast(if (ok) "Exported ${plural(store.data.finished.size, "workout")}" else "Couldn't write the file")
         }
     }
+    val exportWeights = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openOutputStream(uri, "wt")!!.use {
+                        it.write(exportWeightCsv(store.data).toByteArray())
+                    }
+                }.isSuccess
+            }
+            toast(if (ok) "Exported ${plural(store.data.bodyWeights.size, "weigh-in")}" else "Couldn't write the file")
+        }
+    }
     val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
@@ -96,7 +110,8 @@ fun SettingsScreen(store: AppStore, nav: NavHostController) {
                 val result = importCsv(store.data, text, store.zone)
                 store.update { result.data }
                 val skipped = if (result.skipped == 0) "" else ", skipped ${result.skipped} already here"
-                toast("Imported ${plural(result.added, "workout")}$skipped")
+                val what = if (result.weighIns) "weigh-in" else "workout"
+                toast("Imported ${plural(result.added, what)}$skipped")
             } catch (error: ImportException) {
                 toast(error.message ?: "Import failed")
             } catch (error: RuntimeException) {
@@ -163,6 +178,7 @@ fun SettingsScreen(store: AppStore, nav: NavHostController) {
 
             Group("Data") {
                 SettingRow("Export data", "CSV", divider = false) { export.launch("workouts-${store.today()}.csv") }
+                SettingRow("Export body weight", "CSV") { exportWeights.launch("body-weight-${store.today()}.csv") }
                 SettingRow("Import from another app", "") { import.launch(arrayOf("*/*")) }
             }
 
@@ -172,8 +188,11 @@ fun SettingsScreen(store: AppStore, nav: NavHostController) {
                 ) { sheet = SettingsSheet.ACCENT }
             }
 
+            val version = remember {
+                context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+            }
             Label(
-                "Version 1.0", 12, Modifier.fillMaxWidth().padding(top = 20.dp),
+                "Version $version", 12, Modifier.fillMaxWidth().padding(top = 20.dp),
                 color = Palette.muted, line = 16, align = TextAlign.Center,
             )
         }
